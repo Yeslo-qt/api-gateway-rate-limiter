@@ -1,0 +1,53 @@
+name: api-gateway
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
+
+  upstream-mock:
+    build:
+      context: .
+      target: upstream-mock
+    image: api-gateway-upstream-mock:local
+    environment:
+      PORT: "8081"
+    expose:
+      - "8081"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
+
+  gateway:
+    build:
+      context: .
+      target: gateway
+    image: api-gateway:local
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      REDIS_ADDR: redis:6379
+      RATE_LIMIT_CAPACITY: ${RATE_LIMIT_CAPACITY:-10}
+      RATE_LIMIT_REFILL_RATE: ${RATE_LIMIT_REFILL_RATE:-1}
+      UPSTREAM_URL: http://upstream-mock:8081
+    depends_on:
+      redis:
+        condition: service_healthy
+      upstream-mock:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/metrics"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s

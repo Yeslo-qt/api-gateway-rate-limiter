@@ -181,7 +181,7 @@ k6 run -e RATE=300 -e DURATION=20s benchmarks/load_test.js
 
 По умолчанию все виртуальные пользователи используют один `X-API-Key: k6-load-test` и общий бакет capacity = 10, поэтому большая часть запросов при высоком RPS ожидаемо получит `429`. Счётчик `rate_limited_responses` показывает их количество. Для проверки пропускной способности без лимита задайте уникальные ключи или увеличьте capacity/refill rate через переменные окружения.
 
-## ⚡ Performance & Load Testing (k6)
+## Performance & Load Testing (k6)
 
 Load testing was conducted using **Grafana k6** inside the Docker network (`50 VUs` sustained load over `20s`, `4,000` total requests) to verify distributed Token Bucket atomicity, latency overhead, and RFC 7807 error compliance under heavy concurrency.
 
